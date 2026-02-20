@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stationskort</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body { margin: 0; font-family: sans-serif; height: 100vh; overflow: hidden; }
+        
+        /* Diskret knap-styling */
+        .floating-nav {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 2000;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid #ccc;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            color: #666;
+            text-decoration: none;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .floating-nav:hover { background: #f4f4f4; color: #000; }
+
+        .page { display: none; height: 100vh; width: 100vw; flex-direction: column; }
+        .page.active { display: flex; }
+
+        #controls { padding: 10px; background: #fff; z-index: 1000; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        #search { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #ddd; border-radius: 8px; outline: none; }
+        #map { flex-grow: 1; width: 100%; }
+
+        /* Admin side */
+        #admin-content { padding: 40px 20px; overflow-y: auto; background: #f9f9f9; flex-grow: 1; }
+        textarea { width: 100%; height: 250px; font-family: monospace; margin-top: 10px; padding: 10px; border: 1px solid #ccc; }
+        .admin-box { max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+
+        /* Kort markører */
+        .station-container { text-align: center; }
+        .station-label { font-size: 10px; font-weight: bold; color: #333; text-shadow: 1px 1px 0px #fff; white-space: nowrap; display: block; }
+        .station-dot { width: 8px; height: 8px; background: #007bff; border: 2px solid #fff; border-radius: 50%; margin: 0 auto; box-shadow: 0 0 3px rgba(0,0,0,0.3); transition: all 0.2s ease; }
+        .highlighted .station-dot { background: #ff0000; box-shadow: 0 0 12px #ff0000; transform: scale(1.3); }
+        .highlighted .station-label { color: #ff0000; }
+        .popup-btn { margin-top: 8px; width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+<div id="map-page" class="page active">
+    <div class="floating-nav" onclick="showPage('admin-page')">Admin</div>
+    
+	<div id="controls">
+		<input type="text" id="search" list="station-list" placeholder="Søg navn eller nummer..." oninput="checkSearch()">
+		<datalist id="station-list">
+			</datalist>
+	</div>
+	
+    <div id="map"></div>
+</div>
+
+<div id="admin-page" class="page">
+    <div class="floating-nav" onclick="showPage('map-page')">Tilbage til kort</div>
+    <div id="admin-content">
+        <div class="admin-box">
+            <h3>CSV Konverter</h3>
+            <p style="font-size: 14px; color: #666;">Upload CSV (nummer, navn, lat, lon)</p>
+            <input type="file" id="csvFile" accept=".csv">
+            <textarea id="outputCode" readonly placeholder="JavaScript-kode genereres her..."></textarea>
+            <p style="font-size: 12px; color: #999; margin-top: 10px;">Kopiér koden ovenfor og erstat 'const stations' i din HTML-fil.</p>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+    const map = L.map('map', { zoomSnap: 0.5 }).setView([55.35, 10.40], 9.5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+
+    // DATASTRUKTUR - Her indsættes den genererede kode
+    const stations = [
+    { id: "101", name: "Station Odense, C", lat: 55.4012, lng: 10.3885 },
+    { id: "102", name: "Svendborg, Havnepladsen", lat: 55.0594, lng: 10.6112 },
+    { id: "103", name: "Nyborg, Station Syd", lat: 55.3121, lng: 10.7891 },
+    { id: "104", name: "Middelfart, Vestre station", lat: 55.5062, lng: 9.7334 },
+    { id: "105", name: "Faaborg, 1. række", lat: 55.0953, lng: 10.2421 },
+    { id: "106", name: "Assens, Midtby 2", lat: 55.2701, lng: 9.9002 },
+    { id: "107", name: "Kerteminde, Nord", lat: 55.4491, lng: 10.6582 },
+    { id: "108", name: "Ringe, Hovedgade", lat: 55.2384, lng: 10.4782 },
+    { id: "109", name: "Bogense, Havn", lat: 55.5661, lng: 10.1332 },
+    { id: "110", name: "Otterup, Center", lat: 55.5161, lng: 10.3982 }
+	];
+
+    const markerElements = {};
+    let activeHighlight = null;
+
+    stations.forEach(s => {
+        const customIcon = L.divIcon({
+            className: 'station-container',
+            html: `<div id="wrap-${s.id}"><span class="station-label">${s.id} ${s.name}</span><div class="station-dot"></div></div>`,
+            iconSize: [100, 30], iconAnchor: [50, 25]
+        });
+
+        const marker = L.marker([s.lat, s.lng], { icon: customIcon }).addTo(map);
+        marker.bindPopup(`<div style="text-align:center;"><strong>${s.name}</strong><br>Nr. ${s.id}<br><button class="popup-btn" onclick="getDirections(${s.lat}, ${s.lng})">Rutevejledning</button></div>`);
+        markerElements[s.id] = { marker, name: s.name.toLowerCase(), id: s.id.toString() };
+    });
+	
+	// Denne funktion køres én gang for at fylde datalisten med dine stationer
+function setupSearchList() {
+    const list = document.getElementById('station-list');
+    list.innerHTML = ''; // Ryd eksisterende
+    stations.forEach(s => {
+        const option = document.createElement('option');
+        // Vi lægger både nummer og navn ind, så man kan søge på begge dele
+        option.value = `${s.id} ${s.name}`;
+        list.appendChild(option);
+    });
+}
+
+// Kaldes hver gang der skrives i feltet
+function checkSearch() {
+    const query = document.getElementById('search').value.toLowerCase();
+    
+    // Nulstil tidligere markering
+    if (activeHighlight) {
+        const prevEl = document.getElementById(`wrap-${activeHighlight}`);
+        if (prevEl) prevEl.classList.remove('highlighted');
+    }
+
+    // Find et præcist match i vores stations-data
+    const match = stations.find(s => 
+        query === `${s.id} ${s.name}`.toLowerCase() || 
+        query === s.id.toString().toLowerCase() || 
+        query === s.name.toLowerCase()
+    );
+
+    if (match) {
+        const el = document.getElementById(`wrap-${match.id}`);
+        if (el) {
+            el.classList.add('highlighted');
+            activeHighlight = match.id;
+            map.panTo([match.lat, match.lng]);
+            // Luk tastaturet på mobilen ved at fjerne fokus fra feltet
+            document.getElementById('search').blur(); 
+        }
+    }
+}
+
+// Sørg for at køre setupSearchList() efter at dine stationer er defineret
+setupSearchList();
+
+    function searchStation() {
+        const query = document.getElementById('search').value.toLowerCase();
+        if (activeHighlight) document.getElementById(`wrap-${activeHighlight}`)?.classList.remove('highlighted');
+        if (query.length < 1) return;
+
+        for (const id in markerElements) {
+            const item = markerElements[id];
+            if (item.name.includes(query) || item.id.includes(query)) {
+                const el = document.getElementById(`wrap-${id}`);
+                if (el) { el.classList.add('highlighted'); activeHighlight = id; map.panTo(item.marker.getLatLng()); return; }
+            }
+        }
+    }
+
+    function getDirections(lat, lng) {
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+    }
+
+    function showPage(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        if(pageId === 'map-page') {
+            setTimeout(() => { map.invalidateSize(); }, 100);
+        }
+    }
+
+    document.getElementById('csvFile').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const lines = event.target.result.split('\n');
+            let result = 'const stations = [\n';
+            for(let i = 1; i < lines.length; i++) {
+                if(lines[i].trim() === "") continue;
+                const cols = lines[i].split(';');
+                if(cols.length >= 4) {
+                    result += `    { id: "${cols[0].trim()}", name: "${cols[1].trim()}", lat: ${cols[2].trim()}, lng: ${cols[3].trim()} },\n`;
+                }
+            }
+            result = result.replace(/,\n$/, '\n') + '];';
+            document.getElementById('outputCode').value = result;
+        };
+        reader.readAsText(file);
+    });
+</script>
+
+</body>
+</html>
