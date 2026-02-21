@@ -67,12 +67,20 @@
     <div class="floating-nav" onclick="showPage('map-page')">Tilbage til kort</div>
     <div id="admin-content">
         <div class="admin-box">
-            <h3>CSV Konverter</h3>
-            <p style="font-size: 14px; color: #666;">Upload CSV (nummer, navn, lat, lon)</p>
-            <input type="file" id="csvFile" accept=".csv">
-            <textarea id="outputCode" readonly placeholder="JavaScript-kode genereres her..."></textarea>
-            <p style="font-size: 12px; color: #999; margin-top: 10px;">Kopiér koden ovenfor og erstat 'const stations' i din HTML-fil.</p>
-        </div>
+			<h3>CSV Konverter</h3>
+				<p style="font-size: 14px; color: #666;">Format: nummer; navn; nord/lat; øst/lon</p>
+				
+				<div style="margin-bottom: 15px; font-size: 14px;">
+					<label><input type="radio" name="coordType" value="dec" checked> Decimalgrader</label>
+					<label style="margin-left: 15px;"><input type="radio" name="coordType" value="utm"> UTM</label>
+					<span id="utm-zone-wrapper" style="margin-left: 15px; display: none;">
+						Zone: <input type="number" id="utmZone" value="32" style="width: 40px;">
+					</span>
+				</div>
+
+				<input type="file" id="csvFile" accept=".csv">
+			<textarea id="outputCode" readonly placeholder="JavaScript-kode genereres her..."></textarea>
+		</div>
     </div>
 </div>
 
@@ -83,18 +91,54 @@
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
 
     // DATASTRUKTUR - Her indsættes den genererede kode
-    const stations = [
-    { id: "101", name: "Station Odense, C", lat: 55.4012, lng: 10.3885 },
-    { id: "102", name: "Svendborg, Havnepladsen", lat: 55.0594, lng: 10.6112 },
-    { id: "103", name: "Nyborg, Station Syd", lat: 55.3121, lng: 10.7891 },
-    { id: "104", name: "Middelfart, Vestre station", lat: 55.5062, lng: 9.7334 },
-    { id: "105", name: "Faaborg, 1. række", lat: 55.0953, lng: 10.2421 },
-    { id: "106", name: "Assens, Midtby 2", lat: 55.2701, lng: 9.9002 },
-    { id: "107", name: "Kerteminde, Nord", lat: 55.4491, lng: 10.6582 },
-    { id: "108", name: "Ringe, Hovedgade", lat: 55.2384, lng: 10.4782 },
-    { id: "109", name: "Bogense, Havn", lat: 55.5661, lng: 10.1332 },
-    { id: "110", name: "Otterup, Center", lat: 55.5161, lng: 10.3982 }
-	];
+		const stations = [
+			{ id: "45001615", name: "Odense Å, Afløb Arreskov Sø", lat: 55.164095, lng: 10.325860 },
+			{ id: "47001200", name: "Rislebæk (Faaborg), Nedst. Kaleko Mølle", lat: 55.099168, lng: 10.265726 },
+			{ id: "46000717", name: "Hattebækken, Vej Falsled-Jordløse (0.80)", lat: 55.160806, lng: 10.141828 },
+			{ id: "46000720", name: "Søholm Sø, Afløb, Søholm Sø, Afløb", lat: 55.270285, lng: 10.127944 },
+			{ id: "45001624", name: "Ryds Å, V. Gransangervej", lat: 55.418749, lng: 10.321204 },
+			{ id: "43000497", name: "Aulby Mølleå, Aulby", lat: 55.496945, lng: 9.825226 },
+			{ id: "44000454", name: "Ørbæk Å, Æbleskov", lat: 55.281705, lng: 10.700884 },
+			{ id: "45001613", name: "Lindved Å, 1.20", lat: 55.390624, lng: 10.458121 },
+			{ id: "45001616", name: "Sallinge Å, 2.50", lat: 55.224360, lng: 10.337555 },
+			{ id: "46000726", name: "Kærum Å, Møllerhuse", lat: 55.263222, lng: 9.911192 },
+			{ id: "46000719", name: "Søholm Sø, Tilløb 1, Søholm Sø, Tilløb 1", lat: 55.280584, lng: 10.128447 },
+			{ id: "43000496", name: "Viby Å, 2.90", lat: 55.448325, lng: 9.841039 },
+			{ id: "47001201", name: "Tange Å, Gl. Lundeborgvej", lat: 55.152801, lng: 10.774217 },
+			{ id: "47001197", name: "Kongshøj Å, 6.05", lat: 55.228003, lng: 10.736008 },
+			{ id: "43000495", name: "Ringe Å, 3.05", lat: 55.564513, lng: 10.280378 },
+			{ id: "45001607", name: "Odense Å, Kratholm (22.35)", lat: 55.330245, lng: 10.326410 },
+			{ id: "45001611", name: "Arreskov Sø, Tilløb 5", lat: 55.142858, lng: 10.313163 },
+			{ id: "45001612", name: "Arreskov Sø, Tilløb 1, Arreskov Sø, Tilløb 1", lat: 55.171603, lng: 10.299871 },
+			{ id: "46000721", name: "Puge Mølleå, Sandager Kirkemade (3.40)", lat: 55.325627, lng: 9.929565 },
+			{ id: "46000682", name: "Brende Å, St . 5.3", lat: 55.371567, lng: 9.922019 },
+			{ id: "47001199", name: "Tudserenden, Vej Rudkøb.-Spodsb.", lat: 54.922880, lng: 10.814195 },
+			{ id: "45001625", name: "Vejrup Å, Skovhaven", lat: 55.422830, lng: 10.482163 },
+			{ id: "45001618", name: "Holstenhuus Afløb, Afl.F.Holsterhuus Gl.Dyrehave", lat: 55.108646, lng: 10.319820 },
+			{ id: "45001614", name: "Lunde Å, 7.25", lat: 55.485327, lng: 10.343087 },
+			{ id: "46000723", name: "Holevad Bæk, 25 M Ops. Vej Ved Udløb", lat: 55.318604, lng: 9.929651 },
+			{ id: "47000766", name: "Vejstrup Å, 1.80", lat: 55.089810, lng: 10.732945 },
+			{ id: "47000446", name: "Hundstrup Å, St 6.86", lat: 55.097335, lng: 10.416567 },
+			{ id: "45001620", name: "Rislebæk, Sollerup", lat: 55.145788, lng: 10.286225 },
+			{ id: "46000724", name: "Å Å, Slotsmølle", lat: 55.223467, lng: 9.995859 },
+			{ id: "44000453", name: "Kogsbølle Bæk, Holckenhavn Nor, Kogsbølle Bæk, Holckenhavn Nor", lat: 55.292703, lng: 10.735109 },
+			{ id: "45001605", name: "Odense Å, Ejby Mølle, Ns Rens (St 8.45)", lat: 55.400085, lng: 10.423126 },
+			{ id: "46000725", name: "Hybæk, Hybæk Mølle", lat: 55.394106, lng: 9.881455 },
+			{ id: "45001606", name: "Odense Å, Ns Ejby Sluse (9.45)", lat: 55.399482, lng: 10.419868 },
+			{ id: "45001609", name: "Stavis Å, Stavis Bro (St 8.25)", lat: 55.432367, lng: 10.292672 },
+			{ id: "47001198", name: "Stokkebækken, Dyregård", lat: 55.178580, lng: 10.789154 },
+			{ id: "45001621", name: "Hågerup Å, Nedstrøms Hågerup", lat: 55.173520, lng: 10.355714 },
+			{ id: "43000494", name: "Storå, Møllebro (4.6)", lat: 55.496128, lng: 9.991274 },
+			{ id: "47001202", name: "Trappebæk, Karoline Amalie Lund Syd", lat: 55.067587, lng: 10.621265 },
+			{ id: "44000452", name: "Vindinge Å, Ns Ullerslev Rens. (9.90)", lat: 55.347658, lng: 10.670022 },
+			{ id: "46000718", name: "Hårby Å, 3.10", lat: 55.212385, lng: 10.114161 },
+			{ id: "45001608", name: "Odense Å, Nørre Broby (St 35.80)", lat: 55.255912, lng: 10.229460 },
+			{ id: "43000498", name: "Kragelund Møllebæk, Kragelund Møllegård", lat: 55.566716, lng: 10.199553 },
+			{ id: "47000854", name: "Stokkebækken, 1.80", lat: 55.178048, lng: 10.786129 },
+			{ id: "45001619", name: "Odense Å, Brobyværk", lat: 55.233101, lng: 10.255427 },
+			{ id: "45001617", name: "Geels Å, 3.45", lat: 55.432668, lng: 10.526637 },
+			{ id: "45001622", name: "Odense Å, Ops. Vibækrenden", lat: 55.322348, lng: 10.294194 }
+		];
 
     const markerElements = {};
     let activeHighlight = null;
@@ -181,24 +225,80 @@ setupSearchList();
         }
     }
 
-    document.getElementById('csvFile').addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            const lines = event.target.result.split('\n');
-            let result = 'const stations = [\n';
-            for(let i = 1; i < lines.length; i++) {
-                if(lines[i].trim() === "") continue;
-                const cols = lines[i].split(';');
-                if(cols.length >= 4) {
-                    result += `    { id: "${cols[0].trim()}", name: "${cols[1].trim()}", lat: ${cols[2].trim()}, lng: ${cols[3].trim()} },\n`;
-                }
-            }
-            result = result.replace(/,\n$/, '\n') + '];';
-            document.getElementById('outputCode').value = result;
-        };
-        reader.readAsText(file);
-    });
+    // A. VIS/SKJUL ZONE-FELT (Tilføjelse)
+	document.querySelectorAll('input[name="coordType"]').forEach(radio => {
+		radio.addEventListener('change', (e) => {
+			document.getElementById('utm-zone-wrapper').style.display = e.target.value === 'utm' ? 'inline' : 'none';
+		});
+	});
+
+	// B. CSV LOGIK (Erstat din tidligere csvFile listener med denne)
+		document.getElementById('csvFile').addEventListener('change', function(e) {
+			const file = e.target.files[0];
+			const isUtm = document.querySelector('input[name="coordType"]:checked').value === 'utm';
+			const zone = parseInt(document.getElementById('utmZone').value);
+			
+			const reader = new FileReader();
+			reader.onload = function(event) {
+				const lines = event.target.result.split('\n');
+				let result = 'const stations = [\n';
+				
+				for(let i = 1; i < lines.length; i++) {
+					if(lines[i].trim() === "") continue;
+					const cols = lines[i].split(';');
+					
+					if(cols.length >= 4) {
+						let lat = parseFloat(cols[2].trim().replace(',', '.'));
+						let lng = parseFloat(cols[3].trim().replace(',', '.'));
+
+						if (isUtm) {
+							const converted = utmToLatLng(lng, lat, zone); // Øst, Nord, Zone
+							lat = converted.lat;
+							lng = converted.lng;
+						}
+
+						result += `    { id: "${cols[0].trim()}", name: "${cols[1].trim()}", lat: ${lat.toFixed(6)}, lng: ${lng.toFixed(6)} },\n`;
+					}
+				}
+				result = result.replace(/,\n$/, '\n') + '];';
+				document.getElementById('outputCode').value = result;
+			};
+			reader.readAsText(file);
+		});
+
+		// C. KONVERTERINGSFUNKTION (Ny tilføjelse i bunden af scriptet)
+		function utmToLatLng(east, north, zone) {
+			const a = 6378137;
+			const f = 1 / 298.257223563;
+			const b = a * (1 - f);
+			const e2 = (a * a - b * b) / (a * a);
+			const ePrime2 = (a * a - b * b) / (b * b);
+			const k0 = 0.9996;
+
+			const x = east - 500000;
+			const y = north;
+
+			const m = y / k0;
+			const mu = m / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+
+			const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+			const phi1 = mu + (3 * e1 / 2 - 27 * e1 * e1 * e1 / 32) * Math.sin(2 * mu) +
+						 (21 * e1 * e1 / 16 - 55 * e1 * e1 * e1 * e1 / 32) * Math.sin(4 * mu) +
+						 (151 * e1 * e1 * e1 / 96) * Math.sin(6 * mu);
+
+			const n1 = a / Math.sqrt(1 - e2 * Math.sin(phi1) * Math.sin(phi1));
+			const r1 = a * (1 - e2) / Math.pow(1 - e2 * Math.sin(phi1) * Math.sin(phi1), 1.5);
+			const d = x / (n1 * k0);
+
+			let lat = phi1 - (n1 * Math.tan(phi1) / r1) * (d * d / 2 - (5 + 3 * Math.tan(phi1) * Math.tan(phi1) + 10 * ePrime2 * Math.cos(phi1) * Math.cos(phi1) - 4 * ePrime2 * ePrime2 * Math.cos(phi1) * Math.cos(phi1) - 9 * Math.tan(phi1) * Math.tan(phi1) * ePrime2 * Math.cos(phi1) * Math.cos(phi1)) * d * d * d * d / 24);
+			let lng = (d - (1 + 2 * Math.tan(phi1) * Math.tan(phi1) + ePrime2 * Math.cos(phi1) * Math.cos(phi1)) * d * d * d / 6 + (5 - 2 * ePrime2 * Math.cos(phi1) * Math.cos(phi1) + 28 * Math.tan(phi1) * Math.tan(phi1) - 3 * Math.pow(ePrime2 * Math.cos(phi1) * Math.cos(phi1), 2) + 8 * ePrime2 * Math.cos(phi1) * Math.cos(phi1) + 24 * Math.pow(Math.tan(phi1), 4)) * Math.pow(d, 5) / 120) / Math.cos(phi1);
+
+			return {
+				lat: lat * 180 / Math.PI,
+				lng: lng * 180 / Math.PI + ((zone * 6) - 183)
+			};
+		}
+
 </script>
 
 </body>
